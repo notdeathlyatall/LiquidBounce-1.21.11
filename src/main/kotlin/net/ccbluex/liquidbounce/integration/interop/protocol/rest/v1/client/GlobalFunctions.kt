@@ -37,3 +37,11 @@ fun putGlobalConfig(request: RequestObject): FullHttpResponse {
     ConfigSystem.store(GlobalManager)
     return httpNoContent()
 }
+
+// POST /api/v1/client/titleScreen
+@Suppress("UNUSED_PARAMETER")
+fun postVanillaTitleScreen(request: RequestObject): FullHttpResponse {
+    GlobalManager.setVanillaTitleScreenEnabled(true)
+    ConfigSystem.store(GlobalManager)
+    return httpNoContent()
+}

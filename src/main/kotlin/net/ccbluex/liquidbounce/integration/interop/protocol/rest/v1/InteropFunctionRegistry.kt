@@ -82,6 +82,7 @@ import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.post
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.postRestoreInitial
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.postSwapAccounts
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.postToggleShader
+import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.postVanillaTitleScreen
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.putAllLocalStorage
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.putFavoriteAccount
 import net.ccbluex.liquidbounce.integration.interop.protocol.rest.v1.client.putFavoriteProxy
@@ -252,6 +253,7 @@ internal fun Node.registerInteropFunctions() = withPath("/api/v1/client") {
     // Global Functions
     get("/global", ::getGlobalConfig)
     put("/global", ::putGlobalConfig)
+    post("/titleScreen", ::postVanillaTitleScreen)
 
     // Input Functions
     get("/input", ::getInputInfo)

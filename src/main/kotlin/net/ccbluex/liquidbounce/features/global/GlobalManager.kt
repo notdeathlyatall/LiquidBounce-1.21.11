@@ -31,6 +31,12 @@ import net.ccbluex.liquidbounce.lang.LanguageManager
  */
 object GlobalManager : Config("Settings") {
 
+    /**
+     * Whether the vanilla Minecraft title screen should be used instead of the client's
+     * custom title screen. Can be toggled from the title screen itself.
+     */
+    private var vanillaTitleScreen by boolean("VanillaTitleScreen", false)
+
     init {
         tree(LanguageManager)
         tree(CommandManager.GlobalSettings)
@@ -40,6 +46,14 @@ object GlobalManager : Config("Settings") {
         tree(GlobalBrowserSettings)
         tree(GlobalSettingsClientChat)
         tree(GlobalSettingsRichPresence)
+    }
+
+    @JvmStatic
+    fun isVanillaTitleScreen() = vanillaTitleScreen
+
+    @JvmStatic
+    fun setVanillaTitleScreenEnabled(enabled: Boolean) {
+        vanillaTitleScreen = enabled
     }
 
 }

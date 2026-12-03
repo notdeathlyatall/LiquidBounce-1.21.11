@@ -85,6 +85,7 @@
     "minecraft.gui.MixinScoreboard",
     "minecraft.gui.MixinScreen",
     "minecraft.gui.MixinScreenRectangle",
+    "minecraft.gui.MixinTitleScreen",
     "minecraft.util.MixinStringUtil",
     "minecraft.gui.custom.MixinConnectScreen",
     "minecraft.gui.custom.MixinDisconnectedScreen",

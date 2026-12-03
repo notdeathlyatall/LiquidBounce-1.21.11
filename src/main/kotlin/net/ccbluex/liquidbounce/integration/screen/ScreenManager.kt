@@ -33,6 +33,7 @@ import net.ccbluex.liquidbounce.event.events.WorldChangeEvent
 import net.ccbluex.liquidbounce.event.handler
 import net.ccbluex.liquidbounce.event.suspendHandler
 import net.ccbluex.liquidbounce.event.waitMatchesWithTimeout
+import net.ccbluex.liquidbounce.features.global.GlobalManager
 import net.ccbluex.liquidbounce.features.misc.HideAppearance
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleClickGui
 import net.ccbluex.liquidbounce.features.module.modules.render.ModuleHud
@@ -304,6 +305,13 @@ object ScreenManager : EventListener {
             return false
         }
 
+        // Fall back to the vanilla title screen if the user turned the custom one off.
+        if (GlobalManager.isVanillaTitleScreen() && screen is CustomSharedMinecraftScreen
+            && screen.originalScreen is TitleScreen) {
+            mc.setScreen(screen.originalScreen)
+            return false
+        }
+
         if (HideAppearance.isHidingNow || ClientInteropServer.isSkipping) {
             return if (screen is CustomSharedMinecraftScreen) {
                 val original = screen.originalScreen
@@ -336,6 +344,12 @@ object ScreenManager : EventListener {
      * @return should cancel the minecraft screen
      */
     private fun handleCurrentMinecraftScreen(minecraftScreen: Screen): Boolean {
+        // Never replace the vanilla title screen when the custom one is disabled.
+        if (minecraftScreen is TitleScreen && GlobalManager.isVanillaTitleScreen()) {
+            closeScreen()
+            return false
+        }
+
         val customScreenType = CustomScreenType.recognize(minecraftScreen)
         if (customScreenType == null) {
             closeScreen()

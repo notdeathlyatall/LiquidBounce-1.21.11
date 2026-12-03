@@ -659,6 +659,12 @@ export async function toggleBackgroundShaderEnabled() {
     });
 }
 
+export async function setVanillaTitleScreen() {
+    await fetch(`${API_BASE}/client/titleScreen`, {
+        method: "POST",
+    });
+}
+
 export async function getBrowser(): Promise<Browser> {
     const response = await fetch(`${API_BASE}/client/browser`);
     const data: Browser = await response.json();

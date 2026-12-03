@@ -10,6 +10,7 @@
         exitClient,
         getClientUpdate,
         openScreen,
+        setVanillaTitleScreen,
         toggleBackgroundShaderEnabled
     } from "../../../integration/rest";
     import Menu from "../common/Menu.svelte";
@@ -84,6 +85,8 @@
                     <IconTextButton icon="icon-exit.svg" title="Exit" on:click={exitClient}/>
                     <IconTextButton icon="icon-change-background.svg" title="Toggle Shader"
                                     on:click={toggleBackgroundShaderEnabled}/>
+                    <IconTextButton icon="icon-options.svg" title="Vanilla Title Screen"
+                                    on:click={setVanillaTitleScreen}/>
                 </ButtonContainer>
             </div>
 
