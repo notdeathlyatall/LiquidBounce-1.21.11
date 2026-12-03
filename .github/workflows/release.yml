@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.37.1). Leave empty to use v<mod_version>.'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Extract versions
+        id: versions
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          function gradleprop {
+            local key="$1"
+            local value=$(grep "^${key}=" gradle.properties | head -n1 | cut -d'=' -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            if [ -z "$value" ]; then
+              echo "[ERROR] gradleprop: '${key}' not found or blank in gradle.properties" >&2
+              exit 1
+            fi
+            echo "$value"
+          }
+
+          function tomlprop {
+            local key="$1"
+            local value=$(sed -n '/^\[versions\]/,/^\[/p' gradle/libs.versions.toml \
+              | grep "^${key}[[:space:]]*=" | head -n1 \
+              | sed -n 's/^[^=]*=[[:space:]]*"\([^"]*\)".*/\1/p')
+            if [ -z "$value" ]; then
+              echo "[ERROR] tomlprop: '${key}' not found or blank in gradle/libs.versions.toml" >&2
+              exit 1
+            fi
+            echo "$value"
+          }
+
+          LB_VERSION=$(gradleprop 'mod_version')
+          JDK_VERSION=$(tomlprop 'jdk')
+          MINECRAFT_VERSION=$(tomlprop 'minecraft')
+          LOADER_VERSION=$(tomlprop 'fabric-loader')
+          FABRICAPI_VERSION=$(tomlprop 'fabric-api')
+          KOTLIN_VERSION=$(tomlprop 'kotlin')
+
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="${INPUT_TAG:-v${LB_VERSION}}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          case "$TAG" in
+            v*) ;;
+            *)
+              echo "[ERROR] release tag must start with 'v', got '${TAG}'" >&2
+              exit 1
+              ;;
+          esac
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "lb_version=$LB_VERSION" >> "$GITHUB_OUTPUT"
+          echo "jdk_version=$JDK_VERSION" >> "$GITHUB_OUTPUT"
+          echo "minecraft_version=$MINECRAFT_VERSION" >> "$GITHUB_OUTPUT"
+
+          echo "Release tag: $TAG"
+          echo "LiquidBounce: $LB_VERSION"
+          echo "JDK: $JDK_VERSION"
+          echo "Minecraft: $MINECRAFT_VERSION"
+          echo "Fabric Loader: $LOADER_VERSION"
+          echo "Fabric API: $FABRICAPI_VERSION"
+          echo "Kotlin: $KOTLIN_VERSION"
+
+      - name: Setting up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ steps.versions.outputs.jdk_version }}
+
+      - name: Grant permissions to src-theme
+        run: sudo chmod -R 777 src-theme
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        env:
+          CI: true
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew build
+
+      - name: Collect artifacts
+        id: artifacts
+        env:
+          LB_VERSION: ${{ steps.versions.outputs.lb_version }}
+          MINECRAFT_VERSION: ${{ steps.versions.outputs.minecraft_version }}
+        run: |
+          set -euo pipefail
+
+          MOD_JAR=$(find build/libs -maxdepth 1 -name 'liquidbounce-*.jar' ! -name '*-sources.jar' -print -quit)
+          if [ -z "$MOD_JAR" ]; then
+            echo "[ERROR] built mod jar not found in build/libs" >&2
+            exit 1
+          fi
+
+          MOD_JAR_NAME="liquidbounce-${LB_VERSION}-mc${MINECRAFT_VERSION}.jar"
+          cp "$MOD_JAR" "$MOD_JAR_NAME"
+
+          SOURCES_JAR=$(find build/libs -maxdepth 1 -name 'liquidbounce-*-sources.jar' -print -quit)
+          SOURCES_JAR_NAME="liquidbounce-${LB_VERSION}-mc${MINECRAFT_VERSION}-sources.jar"
+          if [ -n "$SOURCES_JAR" ]; then
+            cp "$SOURCES_JAR" "$SOURCES_JAR_NAME"
+          fi
+
+          ls -la "$MOD_JAR_NAME"
+          sha256sum "$MOD_JAR_NAME" | tee "${MOD_JAR_NAME}.sha256"
+
+          echo "mod_jar=$MOD_JAR_NAME" >> "$GITHUB_OUTPUT"
+          echo "sources_jar=$SOURCES_JAR_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.versions.outputs.tag }}
+          MOD_JAR: ${{ steps.artifacts.outputs.mod_jar }}
+          SOURCES_JAR: ${{ steps.artifacts.outputs.sources_jar }}
+          LB_VERSION: ${{ steps.versions.outputs.lb_version }}
+          MINECRAFT_VERSION: ${{ steps.versions.outputs.minecraft_version }}
+        run: |
+          set -euo pipefail
+
+          ASSETS=("$MOD_JAR" "${MOD_JAR}.sha256")
+          if [ -f "$SOURCES_JAR" ]; then
+            ASSETS+=("$SOURCES_JAR")
+          fi
+
+          gh release create "$TAG" "${ASSETS[@]}" \
+            --target "$GITHUB_SHA" \
+            --title "LiquidBounce ${LB_VERSION} (Minecraft ${MINECRAFT_VERSION})" \
+            --generate-notes \
+            --latest
