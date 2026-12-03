@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: [ 'v*' ]
+    # The 1.21.11 maintenance branch publishes its release on push as well, so a
+    # release can be produced without pushing a tag from a local clone.
+    branches: [ 'mc1.21.11-0.37' ]
   workflow_dispatch:
     inputs:
       tag:
@@ -63,8 +66,10 @@ jobs:
 
           if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
             TAG="${INPUT_TAG:-v${LB_VERSION}}"
-          else
+          elif [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
             TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="v${LB_VERSION}-${MINECRAFT_VERSION}"
           fi
           case "$TAG" in
             v*) ;;
