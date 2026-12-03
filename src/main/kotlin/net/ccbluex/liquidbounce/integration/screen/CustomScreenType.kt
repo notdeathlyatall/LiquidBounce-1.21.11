@@ -53,7 +53,12 @@ enum class CustomScreenType(
     val isInGame: Boolean = false,
     private val open: Runnable = Runnable {
         mc.setScreen(CustomSharedMinecraftScreen(byName(routeName)!!))
-    }
+    },
+    /**
+     * Whether the vanilla screen is used instead of this one when the user disabled
+     * the custom title screen.
+     */
+    val replacedByVanillaTitleScreen: Boolean = false
 ) {
 
     HUD("hud", isInGame = true),
@@ -64,19 +69,22 @@ enum class CustomScreenType(
     TITLE(
         "title",
         recognizer = { it is TitleScreen || it.isLunar },
-        open = { mc.setScreen(TitleScreen()) }
+        open = { mc.setScreen(TitleScreen()) },
+        replacedByVanillaTitleScreen = true
     ),
 
     MULTIPLAYER(
         "multiplayer",
         recognizer = { it is JoinMultiplayerScreen || it is SafetyScreen },
-        open = { mc.setScreen(JoinMultiplayerScreen(ScreenManager.parent)) }
+        open = { mc.setScreen(JoinMultiplayerScreen(ScreenManager.parent)) },
+        replacedByVanillaTitleScreen = true
     ),
 
     MULTIPLAYER_REALMS(
         "multiplayer_realms",
         recognizer = { it is RealmsMainScreen },
-        open = { mc.setScreen(RealmsMainScreen(ScreenManager.parent)) }
+        open = { mc.setScreen(RealmsMainScreen(ScreenManager.parent)) },
+        replacedByVanillaTitleScreen = true
     ),
 
     SINGLEPLAYER(
@@ -84,7 +92,8 @@ enum class CustomScreenType(
         recognizer = { it is SelectWorldScreen },
         open = {
             mc.setScreen(SelectWorldScreen(ScreenManager.parent))
-        }
+        },
+        replacedByVanillaTitleScreen = true
     ),
 
     CREATE_WORLD(

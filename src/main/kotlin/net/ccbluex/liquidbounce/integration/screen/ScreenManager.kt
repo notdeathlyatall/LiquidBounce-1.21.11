@@ -305,47 +305,43 @@ object ScreenManager : EventListener {
             return false
         }
 
-        // Fall back to the vanilla title screen if the user turned the custom one off.
-        if (GlobalManager.isVanillaTitleScreen() && screen is CustomSharedMinecraftScreen
-            && screen.originalScreen is TitleScreen) {
-            mc.setScreen(screen.originalScreen)
+        val originalScreen = (screen as? CustomSharedMinecraftScreen)?.originalScreen
+
+        // Fall back to the vanilla menu screens if the user turned the custom title screen off.
+        if (GlobalManager.isVanillaTitleScreen() && originalScreen != null
+            && originalScreen.isReplacedByVanillaTitleScreen()) {
+            mc.setScreen(originalScreen)
             return false
         }
 
-        if (HideAppearance.isHidingNow || ClientInteropServer.isSkipping) {
-            return if (screen is CustomSharedMinecraftScreen) {
-                val original = screen.originalScreen
-                if (original is CustomSharedMinecraftScreen) {
-                    return false
-                }
+        val hiding = HideAppearance.isHidingNow || ClientInteropServer.isSkipping
 
-                mc.setScreen(original)
+        return when {
+            hiding && originalScreen is CustomSharedMinecraftScreen -> false
+            hiding && originalScreen != null -> {
+                mc.setScreen(originalScreen)
                 true
-            } else {
+            }
+            hiding -> {
                 closeScreen()
                 false
             }
+            screen is CustomSharedMinecraftScreen -> false
+            // Are we currently playing the game?
+            mc.level != null && screen == null -> {
+                closeScreen()
+                false
+            }
+            else -> handleCurrentMinecraftScreen(screen ?: TitleScreen())
         }
-
-        if (screen is CustomSharedMinecraftScreen) {
-            return false
-        }
-
-        // Are we currently playing the game?
-        if (mc.level != null && screen == null) {
-            closeScreen()
-            return false
-        }
-
-        return handleCurrentMinecraftScreen(screen ?: TitleScreen())
     }
 
     /**
      * @return should cancel the minecraft screen
      */
     private fun handleCurrentMinecraftScreen(minecraftScreen: Screen): Boolean {
-        // Never replace the vanilla title screen when the custom one is disabled.
-        if (minecraftScreen is TitleScreen && GlobalManager.isVanillaTitleScreen()) {
+        // Never replace the vanilla menu screens when the custom title screen is disabled.
+        if (GlobalManager.isVanillaTitleScreen() && minecraftScreen.isReplacedByVanillaTitleScreen()) {
             closeScreen()
             return false
         }
@@ -396,3 +392,10 @@ object ScreenManager : EventListener {
         || screen is InternetExplorerScreen
 
 }
+
+/**
+ * Checks if the given vanilla screen should be kept instead of the custom screen
+ * that would normally replace it.
+ */
+private fun Screen.isReplacedByVanillaTitleScreen() =
+    CustomScreenType.recognize(this)?.replacedByVanillaTitleScreen == true
