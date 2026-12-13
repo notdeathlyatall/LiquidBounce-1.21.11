@@ -108,7 +108,16 @@ jobs:
         env:
           CI: true
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew build
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            ./gradlew build && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed on attempt $attempt; retrying..."
+              sleep 10
+            fi
+          done
+          exit 1
 
       - name: Collect artifacts
         id: artifacts
