@@ -58,7 +58,7 @@ enum class CustomScreenType(
      * Whether the vanilla screen is used instead of this one when the user disabled
      * the custom title screen.
      */
-    val replacedByVanillaTitleScreen: Boolean = false
+    val replacedByVanillaTitleScreen: Boolean = true
 ) {
 
     HUD("hud", isInGame = true),
